@@ -11,7 +11,7 @@ import (
 )
 
 // Settings the owner edits in config.json. No rebuild needed.
-const configURL = "https://raw.githubusercontent.com/samankumara56404-art/emberlite/main/config.json"
+const configURL = "https://raw.githubusercontent.com/samankumara56404-art/Vexora/main/config.json"
 
 type wallet struct {
 	Coin    string `json:"coin"`
