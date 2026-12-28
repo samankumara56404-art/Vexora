@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image/png"
 	"io"
 	"net/http"
 	"net/url"
@@ -126,12 +127,32 @@ func tune(path string) ([]string, error) {
 	return changes, atomicWrite(path, []byte(strings.Join(lines, "")))
 }
 
+// restore puts back only the keys VEXORA changes; later in-game changes stay.
 func restore(path string) error {
-	b, err := os.ReadFile(path + ".backup")
+	old, err := os.ReadFile(path + ".backup")
 	if err != nil {
 		return err
 	}
-	if err := atomicWrite(path, b); err != nil {
+	cur, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	prev := map[string]string{}
+	for _, line := range strings.Split(string(old), "\n") {
+		key, val, ok := strings.Cut(strings.TrimRight(line, "\r"), ":")
+		if _, ours := fps[key]; ok && (ours || key == "gfx_viewdistance") {
+			prev[key] = val
+		}
+	}
+	lines := strings.SplitAfter(string(cur), "\n")
+	for i, line := range lines {
+		body := strings.TrimRight(line, "\r\n")
+		key, _, ok := strings.Cut(body, ":")
+		if val, found := prev[key]; ok && found {
+			lines[i] = key + ":" + val + line[len(body):]
+		}
+	}
+	if err := atomicWrite(path, []byte(strings.Join(lines, ""))); err != nil {
 		return err
 	}
 	return os.Remove(path + ".backup")
@@ -185,6 +206,9 @@ func readPNG(path string, sizes ...[2]uint32) ([]byte, error) {
 	got := [2]uint32{binary.BigEndian.Uint32(d[16:20]), binary.BigEndian.Uint32(d[20:24])}
 	for _, s := range sizes {
 		if got == s {
+			if _, err := png.Decode(bytes.NewReader(d)); err != nil {
+				return nil, fmt.Errorf("%s: damaged PNG: %w", path, err)
+			}
 			return d, nil
 		}
 	}
@@ -425,8 +449,10 @@ func run(choice, dir string) error {
 	case "6":
 		donate()
 	case "5":
-		if err := os.Remove(filepath.Join(dir, "token.bin")); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
+		for _, name := range []string{"token.bin", "client_id.txt"} {
+			if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
 		}
 		fmt.Println("Saved login deleted.")
 	}
