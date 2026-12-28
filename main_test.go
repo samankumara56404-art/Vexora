@@ -43,6 +43,7 @@ func TestPack(t *testing.T) {
 	if err != nil || len(z.File) != 5 {
 		t.Fatal("bad pack", err)
 	}
+	z.Close() // Windows cannot delete open files
 	if _, err := buildPack(png("bad", 10, 10), builtin(0), d, false); err == nil {
 		t.Fatal("accepted bad cape")
 	}
