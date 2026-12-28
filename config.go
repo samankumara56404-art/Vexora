@@ -10,7 +10,7 @@ import (
 	"unicode"
 )
 
-// Settings the owner edits in config.json (see admin.html). No rebuild needed.
+// Settings the owner edits in config.json. No rebuild needed.
 const configURL = "https://raw.githubusercontent.com/samankumara56404-art/emberlite/main/config.json"
 
 type wallet struct {

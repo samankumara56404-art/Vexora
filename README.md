@@ -16,10 +16,6 @@ Get `Emberlite.exe` from [Releases](../../releases). It is unsigned, so Windows 
 ## Limits
 Capes come from a skin pack and may not be visible to other players. FPS gains depend on your PC.
 
-## Admin
-Open `admin.html` to edit the news message, render distance and donation wallets.
-Donations are optional and unlock nothing.
-
 ## Build
     go test ./...
     go build -trimpath -o Emberlite.exe .
