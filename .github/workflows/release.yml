@@ -14,9 +14,9 @@ jobs:
         with: { go-version: stable, cache: false }
       - run: go test ./...
       - run: go vet ./...
-      - run: go build -trimpath -ldflags "-s -w" -o Emberlite.exe .
+      - run: go build -trimpath -ldflags "-s -w" -o Vexora.exe .
       - shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          sha256sum Emberlite.exe > SHA256.txt
-          gh release create "v0.1.$GITHUB_RUN_NUMBER" Emberlite.exe SHA256.txt --prerelease --target "$GITHUB_SHA" --title "Emberlite v0.1.$GITHUB_RUN_NUMBER" --notes "Test build. Unsigned."
+          sha256sum Vexora.exe > SHA256.txt
+          gh release create "v0.1.$GITHUB_RUN_NUMBER" Vexora.exe SHA256.txt --prerelease --target "$GITHUB_SHA" --title "Vexora v0.1.$GITHUB_RUN_NUMBER" --notes "Test build. Unsigned."

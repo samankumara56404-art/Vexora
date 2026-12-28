@@ -1,4 +1,4 @@
-# Emberlite
+# VEXORA
 
 A small, safe launcher for Minecraft Bedrock on 64-bit Windows.
 
@@ -11,11 +11,11 @@ A small, safe launcher for Minecraft Bedrock on 64-bit Windows.
 - Does not inject into or modify the game
 
 ## Download
-Get `Emberlite.exe` from [Releases](../../releases). It is unsigned, so Windows SmartScreen may warn you. Releases are early test builds.
+Get `Vexora.exe` from [Releases](../../releases). It is unsigned, so Windows SmartScreen may warn you. Releases are early test builds.
 
 ## Limits
 Capes come from a skin pack and may not be visible to other players. FPS gains depend on your PC.
 
 ## Build
     go test ./...
-    go build -trimpath -o Emberlite.exe .
+    go build -trimpath -o Vexora.exe .

@@ -1,4 +1,4 @@
-// Emberlite: FPS settings, cape packs, Microsoft sign-in. Never injects into the game.
+// VEXORA: FPS settings, cape packs, Microsoft sign-in. Never injects into the game.
 package main
 
 import (
@@ -52,7 +52,7 @@ func appDir() (string, error) {
 	if base == "" {
 		return "", errors.New("LOCALAPPDATA is not set")
 	}
-	d := filepath.Join(base, "Emberlite")
+	d := filepath.Join(base, "Vexora")
 	return d, os.MkdirAll(d, 0o700)
 }
 
@@ -440,7 +440,7 @@ func main() {
 		ask("Press Enter to exit.")
 		return
 	}
-	fmt.Println("Emberlite - NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.")
+	fmt.Println("VEXORA - NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.")
 	cfg = loadConfig(configURL)
 	if cfg.Announcement != "" {
 		fmt.Println("News:", cfg.Announcement)

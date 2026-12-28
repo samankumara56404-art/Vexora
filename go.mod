@@ -1,3 +1,3 @@
-module emberlite
+module vexora
 
 go 1.21
