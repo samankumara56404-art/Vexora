@@ -1,0 +1,4 @@
+*.exe
+*.mcpack
+token.bin
+client_id.txt
