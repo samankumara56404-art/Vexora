@@ -1,0 +1,16 @@
+name: verify-versions
+on:
+  push:
+    branches: [main]
+    paths: ["versions*.go", "sys_windows.go", ".github/workflows/verify-versions.yml"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: go test -v -count=1 -timeout 30m -run TestRealDownload ./...
+        env: { VEXORA_NETWORK_TEST: "1" }

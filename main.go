@@ -446,6 +446,8 @@ func run(choice, dir string) error {
 		return openFile(out)
 	case "4":
 		return signIn(dir)
+	case "7":
+		return installVersion(dir)
 	case "6":
 		donate()
 	case "5":
@@ -472,7 +474,7 @@ func main() {
 		fmt.Println("News:", cfg.Announcement)
 	}
 	for {
-		fmt.Println("\n1) Boost FPS  2) Undo FPS changes  3) Make cape pack\n4) Microsoft sign-in  5) Sign out  6) Donate (crypto)  0) Exit")
+		fmt.Println("\n1) Boost FPS  2) Undo FPS changes  3) Make cape pack\n4) Microsoft sign-in  5) Sign out  6) Donate (crypto)\n7) Install an older version  0) Exit")
 		c := ask("> ")
 		if c == "0" {
 			return

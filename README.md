@@ -10,7 +10,13 @@ A small, safe launcher for Minecraft Bedrock on 64-bit Windows.
 - Start Minecraft once before using VEXORA
 
 ## Game versions
-VEXORA looks for settings in both the old (before 1.21.120) and new Windows folders, so it is designed to work with 1.16.0.1 and newer. It has not been tested with real game installs. It does not download or switch game versions.
+VEXORA looks for settings in both the old (before 1.21.120) and new Windows folders, so it is designed to work with 1.16.0.1 and newer. It has not been tested with real game installs. 
+### Install an older version (menu 7, experimental)
+Pick a release from 1.16 up to the last build before 1.21.120. VEXORA downloads it from Microsoft, checks Microsoft's signature, backs up your worlds to `Vexora Backups` in your user folder, installs it and opens the game.
+
+> **Warning:** this removes your installed Minecraft. Keep your own world backup. You need an owned copy or Game Pass and Windows Developer Mode. Old versions may not open newer worlds or join current servers. To go back, reinstall from the Microsoft Store.
+
+The version list comes from [mc-w10-versiondb](https://github.com/MCMrARM/mc-w10-versiondb).
 
 ## Features
 | Menu | What it does |
@@ -21,6 +27,7 @@ VEXORA looks for settings in both the old (before 1.21.120) and new Windows fold
 | 4. Sign in | Optional. You sign in on Microsoft's website; VEXORA never sees your password |
 | 5. Sign out | Deletes the saved login and client ID |
 | 6. Donate | Shows crypto addresses, if set. Donations unlock nothing |
+| 7. Old version | Installs an older release after a warning, then opens it |
 
 ## Capes
 12 free original designs: Ember, Tide, Moss, Checker and Sunset (Common); Frost, Royal, Creeping Vine and Starfield (Rare); Lava Core, Aurora and Golden Diamond (Legendary).
@@ -28,7 +35,7 @@ VEXORA looks for settings in both the old (before 1.21.120) and new Windows fold
 ## Security and privacy
 - Does not inject into or modify the game
 - The login token is encrypted with Windows data protection. This does not protect against malware running as you
-- Connects to GitHub for news, and to Microsoft and Xbox only when you sign in
+- Connects to GitHub for news and the version list, and to Microsoft for sign-in and version downloads
 - No software can be promised bug-free. Report problems in Issues, without passwords or tokens
 
 ## Download
