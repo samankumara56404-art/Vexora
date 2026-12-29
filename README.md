@@ -9,6 +9,9 @@ A small, safe launcher for Minecraft Bedrock on 64-bit Windows.
 - **An official, purchased copy of Minecraft: Bedrock Edition for Windows, or an Xbox Game Pass plan that includes it.** VEXORA does not include the game and does not support pirated copies. It cannot verify your purchase itself.
 - Start Minecraft once before using VEXORA
 
+## Game versions
+VEXORA looks for settings in both the old (before 1.21.120) and new Windows folders, so it is designed to work with 1.16.0.1 and newer. It has not been tested with real game installs. It does not download or switch game versions.
+
 ## Features
 | Menu | What it does |
 |---|---|
