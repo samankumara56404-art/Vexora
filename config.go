@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"regexp"
@@ -76,15 +75,4 @@ func loadConfig(u string) config {
 		return def
 	}
 	return parseConfig(data)
-}
-
-func donate() {
-	if len(cfg.Donations) == 0 {
-		fmt.Println("Donations are not set up yet.")
-		return
-	}
-	fmt.Println("Donations are optional and unlock nothing. Crypto payments cannot be reversed.")
-	for _, w := range cfg.Donations {
-		fmt.Printf("%s (%s network): %s\n", w.Coin, w.Network, w.Address)
-	}
 }

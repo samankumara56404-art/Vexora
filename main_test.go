@@ -30,14 +30,12 @@ func TestTuneAndRestore(t *testing.T) {
 
 func TestPack(t *testing.T) {
 	d := t.TempDir()
-	file := func(n string, w, h int) string {
+	file := func(w, h int) []byte {
 		var buf bytes.Buffer
 		png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, w, h)))
-		p := filepath.Join(d, n)
-		os.WriteFile(p, buf.Bytes(), 0o600)
-		return p
+		return buf.Bytes()
 	}
-	out, err := buildPack(file("s", 64, 64), builtin(0), d, false)
+	out, err := buildPack(file(64, 64), builtin(0), d, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +44,7 @@ func TestPack(t *testing.T) {
 		t.Fatal("bad pack", err)
 	}
 	z.Close() // Windows cannot delete open files
-	if _, err := buildPack(file("bad", 10, 10), builtin(0), d, false); err == nil {
+	if _, err := buildPack(file(10, 10), builtin(0), d, false); err == nil {
 		t.Fatal("accepted bad cape")
 	}
 }
@@ -67,9 +65,7 @@ func TestRestoreKeepsLaterChanges(t *testing.T) {
 }
 
 func TestDamagedPNG(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "cape.png")
-	os.WriteFile(p, builtin(0)[:40], 0o600)
-	if _, err := readPNG(p, [2]uint32{64, 32}); err == nil {
+	if checkPNG(builtin(0)[:40], [2]uint32{64, 32}) == nil {
 		t.Fatal("accepted damaged PNG")
 	}
 }

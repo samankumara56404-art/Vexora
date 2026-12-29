@@ -258,9 +258,7 @@ func checkManifest(path string) error {
 	return nil
 }
 
-const warning = `
-*** WARNING - READ BEFORE INSTALLING ***
-- This REMOVES your installed Minecraft and installs the older version.
+const warning = `- This REMOVES your installed Minecraft and installs the older version.
 - Worlds are copied to a backup folder first. Keep your own copy too.
 - Old versions may not open newer worlds or join current servers.
 - You must own Minecraft (bought or through Xbox Game Pass).
@@ -268,7 +266,7 @@ const warning = `
 - To go back, uninstall Minecraft and reinstall it from the Microsoft Store.
 - This feature is new and experimental. Use it at your own risk.`
 
-func installVersion(dir string) error {
+func installVersion(dir, want string) error {
 	if !gameInstalled() {
 		return errors.New("install Minecraft from your Microsoft Store account first")
 	}
@@ -276,20 +274,9 @@ func installVersion(dir string) error {
 	if err != nil {
 		return err
 	}
-	for i, v := range list {
-		fmt.Printf("%-16s", v.name)
-		if i%5 == 4 {
-			fmt.Println()
-		}
-	}
-	want := ask("\nType a version (Enter to cancel): ")
 	i := slices.IndexFunc(list, func(v version) bool { return v.name == want })
 	if i < 0 {
-		return errors.New("cancelled: that version is not in the list")
-	}
-	fmt.Println(warning)
-	if ask("Close Minecraft. Type INSTALL to continue: ") != "INSTALL" {
-		return errors.New("cancelled, nothing was changed")
+		return errors.New("that version is not in the list")
 	}
 	target := filepath.Join(dir, "versions", list[i].name)
 	pkg := filepath.Join(dir, "download.appx")
@@ -299,7 +286,7 @@ func installVersion(dir string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("Downloading (this can take a while)...")
+	say("Downloading " + want + " (this can take several minutes)...")
 	if err := download(link, pkg); err != nil {
 		return err
 	}
@@ -309,7 +296,7 @@ func installVersion(dir string) error {
 	if err := os.RemoveAll(target); err != nil {
 		return err
 	}
-	fmt.Println("Unpacking...")
+	say("Checked Microsoft signature. Unpacking...")
 	if err := extract(pkg, target); err != nil {
 		return err
 	}
@@ -320,10 +307,10 @@ func installVersion(dir string) error {
 	if err := backupData(backup); err != nil {
 		return err
 	}
-	fmt.Println("Backup folder:", backup)
+	say("Backup folder: " + backup)
 	if err := register(filepath.Join(target, "AppxManifest.xml")); err != nil {
 		return fmt.Errorf("install failed. Reinstall Minecraft from the Microsoft Store if it is missing: %w", err)
 	}
-	fmt.Println("Installed. Opening Minecraft", list[i].name)
+	say("Installed. Opening Minecraft " + list[i].name)
 	return openFile("minecraft:")
 }

@@ -3,7 +3,6 @@ package main
 
 import (
 	"archive/zip"
-	"bufio"
 	"bytes"
 	"crypto/rand"
 	"encoding/binary"
@@ -30,22 +29,11 @@ const (
 	scope = "XboxLive.signin offline_access"
 )
 
-var in = bufio.NewReader(os.Stdin)
-
 // Changed only when options.txt already has the key.
 var fps = map[string]string{
 	"gfx_vsync": "0", "gfx_max_framerate": "0", "gfx_msaa": "1",
 	"gfx_fancygraphics": "0", "gfx_fancyskies": "0",
 	"gfx_smoothlighting": "0", "gfx_transparentleaves": "0",
-}
-
-func ask(prompt string) string {
-	fmt.Print(prompt)
-	s, err := in.ReadString('\n')
-	if err != nil && s == "" {
-		os.Exit(0)
-	}
-	return strings.Trim(strings.TrimSpace(s), `"`)
 }
 
 func appDir() (string, error) {
@@ -164,12 +152,12 @@ func optimize(undo bool) error {
 		return errors.New("no options.txt found. Start Minecraft once, close it, and retry")
 	}
 	for _, p := range files {
-		fmt.Println(p)
+		say(p)
 		if undo {
 			if err := restore(p); err != nil {
-				fmt.Println("  not restored:", err)
+				say("  not restored: " + err.Error())
 			} else {
-				fmt.Println("  restored")
+				say("  restored")
 			}
 			continue
 		}
@@ -178,41 +166,33 @@ func optimize(undo bool) error {
 			return err
 		}
 		if len(c) == 0 {
-			fmt.Println("  already tuned")
+			say("  already tuned")
 		}
 		for _, s := range c {
-			fmt.Println("  " + s)
+			say("  " + s)
 		}
 	}
 	return nil
 }
 
 // ---------- Capes ----------
-func readPNG(path string, sizes ...[2]uint32) ([]byte, error) {
-	st, err := os.Stat(path)
-	if err != nil {
-		return nil, err
-	}
-	if !st.Mode().IsRegular() || st.Size() > 1<<20 {
-		return nil, errors.New(path + ": not a file, or larger than 1 MB")
-	}
-	d, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
+func checkPNG(d []byte, sizes ...[2]uint32) error {
+	if len(d) > 1<<20 {
+		return errors.New("image is larger than 1 MB")
 	}
 	if len(d) < 24 || string(d[:8]) != "\x89PNG\r\n\x1a\n" || string(d[12:16]) != "IHDR" {
-		return nil, errors.New(path + ": not a PNG")
+		return errors.New("that is not a PNG image")
 	}
 	got := [2]uint32{binary.BigEndian.Uint32(d[16:20]), binary.BigEndian.Uint32(d[20:24])}
 	for _, s := range sizes {
 		if got == s {
 			if _, err := png.Decode(bytes.NewReader(d)); err != nil {
-				return nil, fmt.Errorf("%s: damaged PNG: %w", path, err)
+				return fmt.Errorf("damaged PNG: %w", err)
 			}
-			return d, nil
+			return nil
 		}
 	}
-	return nil, fmt.Errorf("%s: size %v, expected %v", path, got, sizes)
+	return fmt.Errorf("image size is %v, expected %v", got, sizes)
 }
 
 func newUUID() string {
@@ -224,10 +204,12 @@ func newUUID() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[:4], b[4:6], b[6:8], b[8:10], b[10:])
 }
 
-func buildPack(skinPath string, cape []byte, dir string, slim bool) (string, error) {
-	skin, err := readPNG(skinPath, [2]uint32{64, 64}, [2]uint32{64, 32})
-	if err != nil {
-		return "", err
+func buildPack(skin, cape []byte, dir string, slim bool) (string, error) {
+	if err := checkPNG(skin, [2]uint32{64, 64}, [2]uint32{64, 32}); err != nil {
+		return "", fmt.Errorf("skin: %w", err)
+	}
+	if err := checkPNG(cape, [2]uint32{64, 32}); err != nil {
+		return "", fmt.Errorf("cape: %w", err)
 	}
 	tag := "cape_" + newUUID()[:8]
 	geo := "geometry.humanoid.custom"
@@ -352,7 +334,7 @@ func deviceLogin(cid string) (reply, error) {
 	if s.DeviceCode == "" {
 		return s, errors.New("sign-in failed: " + s.Error)
 	}
-	fmt.Println(s.Message)
+	say(s.Message)
 	wait := max(s.Interval, 5)
 	end := time.Now().Add(time.Duration(s.ExpiresIn) * time.Second)
 	for time.Now().Before(end) {
@@ -374,7 +356,7 @@ func deviceLogin(cid string) (reply, error) {
 	return s, errors.New("sign-in code expired")
 }
 
-func signIn(dir string) error {
+func signIn(dir, typedID string) error {
 	if _, err := protect([]byte("test")); err != nil {
 		return err
 	}
@@ -384,7 +366,7 @@ func signIn(dir string) error {
 		if b, err := os.ReadFile(idFile); err == nil {
 			cid = strings.TrimSpace(string(b))
 		} else {
-			cid = ask("Azure app (client) ID: ")
+			cid = strings.TrimSpace(typedID)
 		}
 		if !regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`).MatchString(cid) {
 			os.Remove(idFile)
@@ -422,65 +404,27 @@ func signIn(dir string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("Signed in as", name)
+	say("Signed in as " + name)
 	return nil
 }
 
-func run(choice, dir string) error {
-	switch choice {
-	case "1", "2":
-		ask("Close Minecraft, then press Enter.")
-		return optimize(choice == "2")
-	case "3":
-		skin := ask("Skin PNG (drag file here): ")
-		cape, err := chooseCape()
-		if err != nil {
+func signOut(dir string) error {
+	for _, name := range []string{"token.bin", "client_id.txt"} {
+		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
-		slim := strings.EqualFold(ask("Slim arms? (y/N): "), "y")
-		out, err := buildPack(skin, cape, dir, slim)
-		if err != nil {
-			return err
-		}
-		fmt.Println("Created", out)
-		return openFile(out)
-	case "4":
-		return signIn(dir)
-	case "7":
-		return installVersion(dir)
-	case "6":
-		donate()
-	case "5":
-		for _, name := range []string{"token.bin", "client_id.txt"} {
-			if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
-				return err
-			}
-		}
-		fmt.Println("Saved login deleted.")
 	}
+	say("Saved login deleted.")
 	return nil
 }
 
 func main() {
 	dir, err := appDir()
+	if err == nil {
+		cfg = loadConfig(configURL)
+		err = runUI(dir)
+	}
 	if err != nil {
-		fmt.Println("Error:", err)
-		ask("Press Enter to exit.")
-		return
-	}
-	fmt.Println("VEXORA - NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.")
-	cfg = loadConfig(configURL)
-	if cfg.Announcement != "" {
-		fmt.Println("News:", cfg.Announcement)
-	}
-	for {
-		fmt.Println("\n1) Boost FPS  2) Undo FPS changes  3) Make cape pack\n4) Microsoft sign-in  5) Sign out  6) Donate (crypto)\n7) Install an older version  0) Exit")
-		c := ask("> ")
-		if c == "0" {
-			return
-		}
-		if err := run(c, dir); err != nil {
-			fmt.Println("Error:", err)
-		}
+		fatal("VEXORA could not start: " + err.Error())
 	}
 }

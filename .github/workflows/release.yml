@@ -14,7 +14,18 @@ jobs:
         with: { go-version: stable, cache: false }
       - run: go test ./...
       - run: go vet ./...
-      - run: go build -trimpath -ldflags "-s -w" -o Vexora.exe .
+      - run: go build -trimpath -ldflags "-s -w -H windowsgui" -o Vexora.exe .
+      - name: Check that the window opens
+        shell: pwsh
+        run: |
+          $app = Start-Process .\Vexora.exe -PassThru
+          Start-Sleep 25
+          $edge = Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -match '--app=http://127\.0\.0\.1' }
+          if ($app.HasExited -or -not $edge) { throw 'window did not open' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\Vexora\window")) { throw 'no window profile' }
+          Write-Output 'WINDOW_OK'
+          $edge | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          Stop-Process -Id $app.Id -Force
       - shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |

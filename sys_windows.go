@@ -48,8 +48,12 @@ func powershell(script, path string) error {
 	// Drop an inherited PowerShell 7 module path, which breaks built-in modules.
 	env := slices.DeleteFunc(os.Environ(), func(s string) bool { return strings.HasPrefix(strings.ToUpper(s), "PSMODULEPATH=") })
 	cmd.Env = append(env, "VEXORA_PATH="+path)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	return cmd.Run()
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} // no console window
+	out, err := cmd.CombinedOutput()
+	if s := strings.TrimSpace(string(out)); s != "" {
+		say(s)
+	}
+	return err
 }
 
 func gameInstalled() bool {
@@ -66,4 +70,23 @@ func verifySignature(pkg string) error {
 
 func register(manifest string) error {
 	return powershell("Get-AppxPackage Microsoft.MinecraftUWP | Remove-AppxPackage; Add-AppxPackage -Register $env:VEXORA_PATH", manifest)
+}
+
+// openWindow shows the interface in an Edge app window, or the default browser.
+func openWindow(url, profile string) (*exec.Cmd, error) {
+	for _, base := range []string{"ProgramFiles(x86)", "ProgramFiles"} {
+		exe := filepath.Join(os.Getenv(base), "Microsoft", "Edge", "Application", "msedge.exe")
+		if _, err := os.Stat(exe); err == nil {
+			cmd := exec.Command(exe, "--app="+url, "--user-data-dir="+profile, "--window-size=1000,760",
+				"--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync")
+			return cmd, cmd.Start()
+		}
+	}
+	return nil, openFile(url)
+}
+
+func fatal(msg string) {
+	text, _ := syscall.UTF16PtrFromString(msg)
+	title, _ := syscall.UTF16PtrFromString("VEXORA")
+	syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(text)), uintptr(unsafe.Pointer(title)), 0x10)
 }

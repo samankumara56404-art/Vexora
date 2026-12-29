@@ -2,12 +2,9 @@ package main
 
 import (
 	"bytes"
-	"errors"
-	"fmt"
 	"image"
 	"image/color"
 	"image/png"
-	"strconv"
 )
 
 // Original designs, drawn in code. All free.
@@ -60,18 +57,4 @@ func builtin(i int) []byte {
 		panic(err)
 	}
 	return buf.Bytes()
-}
-
-func chooseCape() ([]byte, error) {
-	for i, c := range capes {
-		fmt.Printf("%2d) %s [%s] - %s\n", i+1, c.name, c.rarity, c.about)
-	}
-	s := ask("Cape number, or drag your own 64x32 PNG here: ")
-	if n, err := strconv.Atoi(s); err == nil {
-		if n < 1 || n > len(capes) {
-			return nil, errors.New("no cape with that number")
-		}
-		return builtin(n - 1), nil
-	}
-	return readPNG(s, [2]uint32{64, 32})
 }

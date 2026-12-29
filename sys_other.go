@@ -2,7 +2,11 @@
 
 package main
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+	"os/exec"
+)
 
 var errWin = errors.New("Windows only")
 
@@ -12,3 +16,6 @@ func openFile(string) error            { return nil }
 func gameInstalled() bool              { return false }
 func verifySignature(string) error     { return errWin }
 func register(string) error            { return errWin }
+
+func openWindow(url, _ string) (*exec.Cmd, error) { fmt.Println(url); return nil, nil }
+func fatal(msg string)                            { fmt.Println(msg) }
