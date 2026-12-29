@@ -75,7 +75,7 @@ func TestRealDownload(t *testing.T) {
 		if err := extract(pkg, out); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := os.Stat(filepath.Join(out, "AppxManifest.xml")); err != nil {
+		if err := checkManifest(filepath.Join(out, "AppxManifest.xml")); err != nil {
 			t.Fatal(err)
 		}
 		t.Log(v.name, "downloaded, signature valid, unpacked")

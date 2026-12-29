@@ -19,7 +19,7 @@ import (
 
 const (
 	// Community list of Microsoft update IDs. It holds no download links.
-	versionsURL = "https://raw.githubusercontent.com/MCMrARM/mc-w10-versiondb/master/versions.json.min"
+	versionsURL = "https://raw.githubusercontent.com/ddf8196/mc-w10-versiondb-auto-update/master/versions.json.min"
 	updateURL   = "https://fe3.delivery.mp.microsoft.com/ClientWebService/client.asmx/secured"
 	cdnPrefix   = "http://tlu.dl.delivery.mp.microsoft.com/"
 )
@@ -241,6 +241,23 @@ func backupData(dest string) error {
 	return nil
 }
 
+// checkManifest stops any other signed package from replacing the game.
+func checkManifest(path string) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var m struct {
+		Identity struct {
+			Name string `xml:",attr"`
+		}
+	}
+	if xml.Unmarshal(data, &m) != nil || m.Identity.Name != "Microsoft.MinecraftUWP" {
+		return errors.New("the download is not Minecraft; not installed")
+	}
+	return nil
+}
+
 const warning = `
 *** WARNING - READ BEFORE INSTALLING ***
 - This REMOVES your installed Minecraft and installs the older version.
@@ -294,6 +311,9 @@ func installVersion(dir string) error {
 	}
 	fmt.Println("Unpacking...")
 	if err := extract(pkg, target); err != nil {
+		return err
+	}
+	if err := checkManifest(filepath.Join(target, "AppxManifest.xml")); err != nil {
 		return err
 	}
 	backup := filepath.Join(os.Getenv("USERPROFILE"), "Vexora Backups", time.Now().Format("2006-01-02_150405"))

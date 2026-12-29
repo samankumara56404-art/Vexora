@@ -16,7 +16,7 @@ Pick a release from 1.16 up to the last build before 1.21.120. VEXORA downloads 
 
 > **Warning:** this removes your installed Minecraft. Keep your own world backup. You need an owned copy or Game Pass and Windows Developer Mode. Old versions may not open newer worlds or join current servers. To go back, reinstall from the Microsoft Store.
 
-The version list comes from [mc-w10-versiondb](https://github.com/MCMrARM/mc-w10-versiondb).
+The version list comes from [mc-w10-versiondb-auto-update](https://github.com/ddf8196/mc-w10-versiondb-auto-update).
 
 ## Features
 | Menu | What it does |
