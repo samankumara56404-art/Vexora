@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -56,8 +57,17 @@ func powershell(script, path string) error {
 	return err
 }
 
-func gameInstalled() bool {
-	return powershell("if (-not (Get-AppxPackage Microsoft.MinecraftUWP)) { exit 1 }", "") == nil
+// checkGame reports why the installed game was not accepted.
+func checkGame() error {
+	err := powershell(`if (Get-AppxPackage -Name Microsoft.MinecraftUWP) { exit 0 }; $f = Get-AppxPackage -Name *Minecraft* | ForEach-Object { '{0} {1}' -f $_.Name, $_.Version }; if (-not $f) { $f = 'none' }; Write-Output ('Minecraft packages found: ' + ($f -join ', ')); exit 2`, "")
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == 2 {
+		return errNoGame
+	}
+	if err != nil {
+		return fmt.Errorf("could not check installed apps: %w", err)
+	}
+	return nil
 }
 
 func verifySignature(pkg string) error {

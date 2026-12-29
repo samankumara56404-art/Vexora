@@ -24,6 +24,8 @@ const (
 	cdnPrefix   = "http://tlu.dl.delivery.mp.microsoft.com/"
 )
 
+var errNoGame = errors.New("Minecraft for Windows (Bedrock) was not found for this Windows user. Java Edition and Preview do not count")
+
 type version struct{ name, id string }
 
 var (
@@ -267,8 +269,8 @@ const warning = `- This REMOVES your installed Minecraft and installs the older 
 - This feature is new and experimental. Use it at your own risk.`
 
 func installVersion(dir, want string) error {
-	if !gameInstalled() {
-		return errors.New("install Minecraft from your Microsoft Store account first")
+	if err := checkGame(); err != nil {
+		return err
 	}
 	list, err := fetchVersions()
 	if err != nil {
