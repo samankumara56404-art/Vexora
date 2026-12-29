@@ -11,7 +11,7 @@ h2{margin:0 0 6px;font-size:17px}
 small,.dim{color:var(--dim)}
 #news{margin-top:4px}
 nav{display:flex;gap:4px;padding:8px 20px;flex-wrap:wrap}
-button,select,input[type=text]{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+button,input[type=text]{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
 button{cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
 button.main,nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -23,12 +23,11 @@ section{display:none}section.on{display:block}
 canvas{width:50px;height:80px;image-rendering:pixelated;border-radius:3px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
 pre{margin:0;height:130px;overflow:auto;background:#090b10;border-top:1px solid var(--line);padding:10px 20px;white-space:pre-wrap;color:var(--dim)}
-.warn{white-space:pre-line;background:#2a1d12;border:1px solid #a9651f;border-radius:8px;padding:12px}
 code{user-select:all;overflow-wrap:anywhere}
 </style>
 <header><h1>VEXORA</h1><small>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</small><div id="news"></div></header>
 <nav>
-<button data-tab="perf" class="on">Performance</button><button data-tab="cape">Capes</button><button data-tab="ver">Versions</button><button data-tab="acc">Account</button><button data-tab="don">Donate</button>
+<button data-tab="perf" class="on">Performance</button><button data-tab="cape">Capes</button><button data-tab="acc">Account</button><button data-tab="don">Donate</button>
 </nav>
 <main>
 <section id="perf" class="on"><h2>Performance</h2><p class="dim">Close Minecraft first. Boost turns off VSync and costly graphics options. Undo restores them.</p>
@@ -38,9 +37,6 @@ code{user-select:all;overflow-wrap:anywhere}
 <div class="row"><label>Your skin PNG <input type="file" id="skin" accept="image/png"></label></div>
 <div class="row"><label>Or your own cape (64x32) <input type="file" id="custom" accept="image/png"></label><label><input type="checkbox" id="slim"> Slim arms</label></div>
 <button class="main work" id="pack">Make cape pack</button></section>
-<section id="ver"><h2>Install an older version</h2><div class="warn" id="warning"></div>
-<div class="row"><select id="versions"><option value="">Loading versions...</option></select><label><input type="checkbox" id="agree"> I have read the warning and closed Minecraft</label></div>
-<button class="main work" id="install">Install and open</button></section>
 <section id="acc"><h2>Microsoft account</h2><p class="dim">Optional. You sign in on Microsoft's website with a code shown in the log below. VEXORA never sees your password.</p>
 <div class="row"><input type="text" id="cid" size="40" placeholder="Azure app (client) ID" hidden></div>
 <div class="row"><button class="main login" data-act="signin">Sign in</button><button class="login" data-act="signout">Sign out</button></div></section>
@@ -49,7 +45,7 @@ code{user-select:all;overflow-wrap:anywhere}
 <pre id="log">Ready.</pre>
 <script>
 const key=location.hash.slice(1), $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s);
-let cape=0, listed=false;
+let cape=0;
 async function api(path,body){
   const r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Vexora-Key':key},body:body&&JSON.stringify(body)});
   const d=await r.json(); if(!r.ok) throw new Error(d.error); return d;
@@ -61,22 +57,12 @@ const b64=f=>new Promise((ok,no)=>{if(!f)return ok('');if(f.size>1048576)return 
 all('nav button').forEach(b=>b.onclick=()=>{
   all('nav button,section').forEach(x=>x.classList.remove('on'));
   b.classList.add('on'); $('#'+b.dataset.tab).classList.add('on');
-  if(b.dataset.tab==='ver'&&!listed) loadVersions();
 });
 all('[data-act]').forEach(b=>b.onclick=()=>send({action:b.dataset.act,clientId:$('#cid').value}));
 $('#pack').onclick=async()=>{try{send({action:'pack',cape,slim:$('#slim').checked,skin:await b64($('#skin').files[0]),custom:await b64($('#custom').files[0])})}catch(e){note('Error: '+e.message)}};
-$('#install').onclick=()=>{
-  const v=$('#versions').value;
-  if(!v||!$('#agree').checked) return note('Choose a version and tick the box first.');
-  if(confirm('This REMOVES your installed Minecraft and installs '+v+'.\n\nContinue?')){$('#agree').checked=false;send({action:'install',version:v,confirm:'INSTALL'})}
-};
-async function loadVersions(){
-  try{const v=await api('/api/versions');$('#versions').replaceChildren(new Option('Choose a version',''),...v.reverse().map(x=>new Option(x,x)));listed=true}
-  catch(e){note('Could not load versions: '+e.message)}
-}
 async function init(){
   const s=await api('/api/state');
-  $('#news').textContent=s.news||''; $('#warning').textContent=s.warning; $('#cid').hidden=!s.needClientID;
+  $('#news').textContent=s.news||''; $('#cid').hidden=!s.needClientID;
   s.capes.forEach((c,i)=>{
     const b=el('button',''), cv=el('canvas',''); cv.width=10; cv.height=16;
     const img=new Image(); img.onload=()=>cv.getContext('2d').drawImage(img,1,1,10,16,0,0,10,16); img.src='data:image/png;base64,'+c.png;

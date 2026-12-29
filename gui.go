@@ -36,10 +36,10 @@ func say(s string) {
 }
 
 type action struct {
-	Action, Version, Confirm, ClientID string
-	Skin, Custom                       string // base64 PNG
-	Cape                               int
-	Slim                               bool
+	Action, ClientID string
+	Skin, Custom     string // base64 PNG
+	Cape             int
+	Slim             bool
 }
 
 // start runs a job unless one of the same kind is already running.
@@ -99,11 +99,6 @@ func dispatch(dir string, a action) (int, string) {
 		job = func() error { return optimize(true) }
 	case "pack":
 		job = func() error { return makePack(dir, a) }
-	case "install":
-		if a.Confirm != "INSTALL" {
-			return http.StatusBadRequest, "installation was not confirmed"
-		}
-		job = func() error { return installVersion(dir, a.Version) }
 	case "signin":
 		kind, job = "login", func() error { return signIn(dir, a.ClientID) }
 	case "signout":
@@ -125,7 +120,7 @@ func state(dir string) map[string]any {
 	}
 	_, err := os.Stat(filepath.Join(dir, "client_id.txt"))
 	return map[string]any{"capes": list, "news": cfg.Announcement, "donations": cfg.Donations,
-		"warning": warning, "needClientID": clientID == "" && err != nil}
+		"needClientID": clientID == "" && err != nil}
 }
 
 // handler serves the window. Every API call needs the per-run key, and the
@@ -164,17 +159,6 @@ func handler(dir, host, key string) http.Handler {
 			ui.Lock()
 			defer ui.Unlock()
 			reply(w, 200, map[string]any{"log": ui.log, "busy": ui.busy["work"], "login": ui.busy["login"]})
-		case "GET /api/versions":
-			list, err := fetchVersions()
-			if err != nil {
-				reply(w, 502, map[string]string{"error": err.Error()})
-				return
-			}
-			names := []string{}
-			for _, v := range list {
-				names = append(names, v.name)
-			}
-			reply(w, 200, names)
 		case "POST /api/action":
 			var a action
 			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<20)).Decode(&a); err != nil {
@@ -226,11 +210,11 @@ func runUI(dir string) error {
 			ui.Unlock()
 		}
 	}
-	// Never stop halfway through an install.
+	// Let a running task finish writing its files.
 	ui.Lock()
-	installing := ui.busy["work"]
+	working := ui.busy["work"]
 	ui.Unlock()
-	if installing {
+	if working {
 		ui.jobs.Wait()
 	}
 	return nil

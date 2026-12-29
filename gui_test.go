@@ -26,7 +26,7 @@ func TestServerSecurity(t *testing.T) {
 		{call("GET", "/api/state", "127.0.0.1:1", "wrong", ""), http.StatusForbidden, "bad key"},
 		{call("GET", "/api/state", "evil.example", "secret", ""), http.StatusForbidden, "bad host"},
 		{call("POST", "/api/action", "127.0.0.1:1", "", `{"action":"signout"}`), http.StatusForbidden, "no key"},
-		{call("POST", "/api/action", "127.0.0.1:1", "secret", `{"action":"install","version":"1.16.0.2"}`), http.StatusBadRequest, "unconfirmed install"},
+		{call("POST", "/api/action", "127.0.0.1:1", "secret", `{"action":"install","version":"1.16.0.2"}`), http.StatusBadRequest, "removed install action"},
 	} {
 		if c.got != c.want {
 			t.Error(c.name, c.got, c.want)
