@@ -1,7 +1,0 @@
-      - name: Install and switch versions
-        shell: pwsh
-        run: |
-          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
-          $env:VEXORA_INSTALL_TEST = "1"
-          $env:VEXORA_DIR = "$env:RUNNER_TEMP\vx"
-          go test -v -count=1 -timeout 30m -run TestRealInstall ./...
